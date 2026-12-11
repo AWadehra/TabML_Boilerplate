@@ -7,6 +7,7 @@ data:
   processed_path: data/processed/training_dataset.csv   # input of build_features.py
   features_path: data/processed/features.csv            # output of build_features.py, input of train.py
   target: target_a            # TODO: the target column to predict
+  label_columns: [target_a, target_b]   # TODO: both label columns ("&" -> separator)
   date_column: report_date    # TODO: date column, used to split by time
   drop_columns: []            # TODO: IDs or other columns the model must not use
   label_separator: ";"        # cells like "a;b" -> the last label ("b") is used

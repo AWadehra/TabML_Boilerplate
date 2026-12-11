@@ -1,8 +1,11 @@
 """Build the features once and save them. Press Run in your editor.
 
 This is the slow step: run it only when you change a feature.
-It reads data.processed_path, cleans text, adds your feature columns and
-saves the result to data.features_path, which train.py then reads.
+It reads data.processed_path, adds your feature columns and saves the
+result to data.features_path, which train.py then reads.
+Quick cleaning (lowercase, label fixes) is NOT done here but in train.py,
+so it can change without rebuilding features. The text here is still raw:
+if a feature depends on upper/lower case, lowercase inside that feature.
 
 Only use information available at each row's date (e.g. "reports from this
 customer SO FAR", not "total reports from this customer"), because features
@@ -19,7 +22,7 @@ os.chdir(ROOT)
 import pandas as pd
 import yaml
 
-from src.data.preprocessing import clean_text, load_data
+from src.data.preprocessing import load_data
 
 
 def build_features(df: pd.DataFrame) -> pd.DataFrame:
@@ -38,7 +41,6 @@ def main():
     d = cfg["data"]
 
     df = load_data(d["processed_path"], d["date_column"])
-    df = clean_text(df)
     df = build_features(df)
 
     df.to_csv(d["features_path"], index=False)
