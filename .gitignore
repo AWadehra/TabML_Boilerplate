@@ -1,11 +1,8 @@
 # data and generated files stay out of git
-data/
-models/
-outputs/
-mlflow.db
-mlruns/
-mlartifacts/
-*.joblib
+/data/
+/models/
+/outputs/
+.claude/
 
 __pycache__/
 *.pyc
