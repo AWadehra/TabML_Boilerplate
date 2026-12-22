@@ -307,6 +307,10 @@ table.tbl th { background: #f0f2f5; }
 .filters { margin-bottom: 10px; font-size: 14px; }
 .filters label { margin-right: 16px; }
 .best { font-weight: 700; color: #0b6e2e; }
+/* dark mode: invert the page, invert the charts back so they keep their colours */
+html.dark { filter: invert(1) hue-rotate(180deg); background: #111; }
+html.dark .js-plotly-plot { filter: invert(1) hue-rotate(180deg); }
+#dark-btn { float: right; font-size: 18px; cursor: pointer; background: none; border: none; }
 """
 
 
@@ -321,7 +325,11 @@ def page(title: str, subtitle: str, nav: list, body: str, plotly: bool) -> str:
     return f"""<!DOCTYPE html>
 <html><head><meta charset="utf-8"><title>{html.escape(title)}</title>
 <style>{CSS}</style>{js}</head>
-<body><header><h1>{html.escape(title)}</h1><div>{html.escape(subtitle)}</div></header>
+<body><header><button id="dark-btn" title="dark mode"
+  onclick="document.documentElement.classList.toggle('dark')">🌙</button>
+<script>if (matchMedia("(prefers-color-scheme: dark)").matches)
+  document.documentElement.classList.add("dark");</script>
+<h1>{html.escape(title)}</h1><div>{html.escape(subtitle)}</div></header>
 <nav>{links}</nav><main>{body}</main></body></html>"""
 
 
