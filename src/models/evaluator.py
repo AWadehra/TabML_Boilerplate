@@ -545,6 +545,9 @@ def run(model_path, config_path=None, features_path=None, min_predictions=5,
     summary = []
     for file in model_files:
         model = joblib.load(file)
+        if not hasattr(model, "predict_proba"):    # safety net: report needs confidence
+            print(f"skipped {file.stem}: no predict_proba (wrap it in CalibratedClassifierCV)")
+            continue
         report, metrics = evaluate_model(model, file.stem, rows, X_test, y_test, cfg,
                                          subtitle, min_predictions)
         (out_dir / f"{file.stem}.html").write_text(report, encoding="utf-8")
@@ -552,6 +555,9 @@ def run(model_path, config_path=None, features_path=None, min_predictions=5,
         print(f"{file.stem:<25} f1_macro {metrics['f1_macro']:.3f}   "
               f"accuracy {metrics['accuracy']:.3f}   -> {out_dir / (file.stem + '.html')}")
 
+    if not summary:
+        print("No model could be evaluated.")
+        return
     summary = pd.DataFrame(summary).sort_values("f1_macro", ascending=False)
     index = out_dir / "index.html"
     index.write_text(index_html(summary, f"Model comparison - {cfg['data']['target']}", subtitle),

@@ -23,6 +23,7 @@ os.chdir(ROOT)
 import joblib
 import mlflow
 import yaml
+from sklearn.calibration import CalibratedClassifierCV
 from sklearn.dummy import DummyClassifier
 from sklearn.ensemble import RandomForestClassifier
 from sklearn.linear_model import LogisticRegression
@@ -32,17 +33,26 @@ from sklearn.pipeline import Pipeline
 from src.data.preprocessing import (clean_text, fix_labels, load_data, prepare_target,
                                     split_X_y, time_split)
 from src.models.evaluate import CV_SCORING, save_confusion_matrix, test_metrics
-from src.models.pipeline import make_encoder
+from src.models.pipeline import XGBTextLabels, make_encoder  # noqa: F401 (XGBTextLabels: see below)
 
 
 def get_models(seed: int) -> dict:
-    """Add or remove models here. All of them get the same data and folds."""
+    """Add or remove models here. All of them get the same data and folds.
+    Every model needs predict_proba (confidence): models without it are
+    wrapped in CalibratedClassifierCV automatically in main()."""
     return {
         # Baseline: always predicts the most common class. A real model must
         # clearly beat this, otherwise it has learned nothing useful.
         "baseline": DummyClassifier(strategy="most_frequent"),
         "logistic_regression": LogisticRegression(max_iter=2000),
         "random_forest": RandomForestClassifier(n_estimators=300, random_state=seed, n_jobs=-1),
+        # More models, uncomment to use (names become file names: no spaces):
+        # "lightgbm": LGBMClassifier(random_state=seed, verbose=-1),   # from lightgbm import LGBMClassifier
+        # "xgboost": XGBTextLabels(random_state=seed),                 # XGBoost with text labels
+        # "svc": SVC(probability=True, random_state=seed),             # from sklearn.svm import SVC
+        # "linear_svc": LinearSVC(),     # no predict_proba -> wrapped automatically
+        # Better-calibrated confidence for any model, wrap it yourself:
+        # "rf_calibrated": CalibratedClassifierCV(RandomForestClassifier(random_state=seed), cv=3),
     }
 
 
@@ -71,6 +81,11 @@ def main():
     results = {}
 
     for name, model in get_models(cfg["seed"]).items():
+        # Safety net: every model must give a confidence (predict_proba).
+        # cv=3 inside the training rows only; rare classes need >= 3 rows here.
+        if not hasattr(model, "predict_proba"):
+            model = CalibratedClassifierCV(model, cv=3)
+            print(f"{name}: has no predict_proba -> wrapped in CalibratedClassifierCV")
         pipe = Pipeline([("encode", make_encoder(X_train)), ("model", model)])
 
         # 3. cross-validation on the training part

@@ -9,7 +9,8 @@ import pandas as pd
 from sklearn.compose import ColumnTransformer
 from sklearn.impute import SimpleImputer
 from sklearn.pipeline import Pipeline
-from sklearn.preprocessing import OneHotEncoder, StandardScaler
+from sklearn.preprocessing import LabelEncoder, OneHotEncoder, StandardScaler
+from xgboost import XGBClassifier
 
 
 def make_encoder(X: pd.DataFrame) -> ColumnTransformer:
@@ -28,3 +29,20 @@ def make_encoder(X: pd.DataFrame) -> ColumnTransformer:
         ("numeric", numeric_steps, numeric),
         ("categorical", categorical_steps, categorical),
     ])
+
+
+class XGBTextLabels(XGBClassifier):
+    """XGBoost that accepts text labels like 'billing' (plain XGBoost only takes 0, 1, 2...).
+    Labels are turned into numbers inside fit and back into text in predict,
+    so reports show real class names.
+    Keep this class here, not in train.py: a saved model only stores a
+    reference to its class, and evaluator.py / predict.py must be able to import it."""
+
+    def fit(self, X, y, **kwargs):
+        self.encoder_ = LabelEncoder().fit(y)
+        super().fit(X, self.encoder_.transform(y), **kwargs)
+        self.classes_ = self.encoder_.classes_      # text names, not 0..14
+        return self
+
+    def predict(self, X):
+        return self.encoder_.inverse_transform(super().predict(X))
