@@ -8,3 +8,5 @@ plotly
 xgboost
 lightgbm
 mlflow
+scipy
+openpyxl
